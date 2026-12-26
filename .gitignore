@@ -1,0 +1,13 @@
+# Proprietary / third-party firmware binaries, archives, and definition files
+*.bin
+*.ori
+*.mod
+*.zip
+*.bak
+*.log
+Siemens_MS43_*.xdf
+ms43x/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db

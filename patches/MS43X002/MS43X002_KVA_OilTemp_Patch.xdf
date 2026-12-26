@@ -1,0 +1,86 @@
+<!-- MS43X002 KVA Needle Oil Temperature Patch XDF -->
+<XDFFORMAT version="1.70">
+  <XDFHEADER>
+    <flags>0x1</flags>
+    <fileversion>1.0.0</fileversion>
+    <deftitle>MS43X002 KVA Oil Temperature Gauge Patch</deftitle>
+    <description>Repurposes CAN 0x545 Bytes 1-2 (KVA fuel consumption counter) to display engine oil temperature (50-150 C) on an E46 non-M cluster fitted with an M3 dial face. Dedicated placement for MS43X002 (43X002.DAT) custom firmware — leaves native CAN 0x545 Byte 0 (0x55830), Byte 3 (0x55924), and Byte 4 untouched.</description>
+    <author>bfg-apex</author>
+    <BASEOFFSET offset="0" subtract="0" />
+    <DEFAULTS datasizeinbits="8" sigdigits="2" outputtype="1" signed="0" lsbfirst="1" float="0" />
+    <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x80000" regionflags="0x0" name="Binary File" desc="512 KB full MS43X002 binary image" />
+    <CATEGORY index="0x0" name="KVA Oil Temperature Gauge" />
+  </XDFHEADER>
+  <XDFPATCH uniqueid="0x5B56">
+    <title>[PATCH] KVA Needle Oil Temperature Display (MS43X002)</title>
+    <description>Hooks CAN 0x545 TX (0x558AC) to drive Bytes 1-2 (KVA rolling counter) proportional to clamped oil temperature * filtered vehicle speed using a 32-bit fixed-point accumulator in unused RAM (0x9F00..0x9F03). Code placed at 0x4F000..0x4F09D and calibration at 0x72F00..0x72F05 to avoid all MS43X002 custom code/data/RAM regions. Use with MS43X002 (43X002.DAT) 512 KB full binary only. Recalculate checksums after applying.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFPATCHENTRY name="Hook Jump (CAN 0x545 KVA)" address="0x558AC" datasize="0x4" patchdata="DA0C00F0" basedata="F6F4C8EF" />
+    <XDFPATCHENTRY name="Patch Code" address="0x4F000" datasize="0x9E" patchdata="8850F3FA002F3D049850F6F4C8EFDB0088408860887088808890C6870000EC06EC07C2F42F84C2F5012FC2F6022F4046FD01F04640459D01F0452045F2F576E31B45F2F60CFEF2F70EFEF2F8042F1B68F2F60CFEF2F50EFE5C46F0957CC970695C451B78F2F80CFEF2F70EFE7CC7F0985C4970797CC80057106804F5009F14F6029FF2F4029FF6F4C8EFFC07FC06FC87989098809870986098409850DB00" basedata="FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" />
+    <XDFPATCHENTRY name="Default Calibration Data" address="0x72F00" datasize="0x6" patchdata="017BF9001F24" basedata="FFFFFFFFFFFF" />
+  </XDFPATCH>
+  <XDFCONSTANT uniqueid="0x5B57">
+    <title>c_kva_oeltemp_en</title>
+    <description>Feature enable toggle for KVA oil temperature display (0 = stock fuel consumption counter, 1 = oil temperature mode).</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x72F00" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>-</units>
+    <decimalpl>0</decimalpl>
+    <rangehigh>1.000000</rangehigh>
+    <rangelow>0.000000</rangelow>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x5B58">
+    <title>c_kva_toil_min</title>
+    <description>Oil temperature mapped to 0 L/100km (bottom of KVA gauge). Raw scaling matches MS43 internal T_oil [0x842F]: 0.79607843*X - 48.0 C. Default raw 123 (0x7B) = 49.92 C.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x72F01" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>&#176;C</units>
+    <decimalpl>1</decimalpl>
+    <rangehigh>155.000000</rangehigh>
+    <rangelow>-48.000000</rangelow>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="0.79607843*X-48.0">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x5B59">
+    <title>c_kva_toil_max</title>
+    <description>Oil temperature mapped to 20 L/100km (top of KVA gauge). Raw scaling matches MS43 internal T_oil [0x842F]: 0.79607843*X - 48.0 C. Default raw 249 (0xF9) = 150.22 C.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x72F02" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>&#176;C</units>
+    <decimalpl>1</decimalpl>
+    <rangehigh>155.000000</rangehigh>
+    <rangelow>-48.000000</rangelow>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="0.79607843*X-48.0">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x5B5A">
+    <title>c_kva_scale</title>
+    <description>16-bit unsigned gain scalar (little-endian) calibrating KVA needle position. Formula: inc32 = (t_delta * vs_fil * c_kva_scale) &gt;&gt; 12. Default 9247 (0x241F) pins 100 C (t_delta = 63) at 10.00 L/100km (assuming cluster BC Test 20 = 1000). Adjust proportionally if Test 20 != 1000 or dial scale differs.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x72F04" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>raw</units>
+    <decimalpl>0</decimalpl>
+    <rangehigh>65535.000000</rangehigh>
+    <rangelow>0.000000</rangelow>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+</XDFFORMAT>

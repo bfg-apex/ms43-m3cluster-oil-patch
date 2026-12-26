@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.xdf text eol=lf
+*.asm text eol=lf
+*.md text eol=lf
